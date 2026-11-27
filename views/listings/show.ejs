@@ -23,6 +23,44 @@
                 </div>
             </div>
         </div>
+        <section class="review-section">
+            <div class="review-card">
+                <p class="review-eyebrow">Share your stay</p>
+                <h4>Leave a review</h4>
+                <form class="review-form needs-validation" action="/listings/<%= listing._id %>/reviews" method="post" novalidate>
+                    <div class="review-field">
+                        <label for="rating">Rating</label>
+                        <input type="range" min="1" max="5" id="rating" name="review[rating]">
+                        <div class="rating-scale" aria-hidden="true">
+                            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+                        </div>
+                    </div>
+                    <div class="review-field">
+                        <label for="comment">Comments</label>
+                        <textarea class="form-control" name="review[comment]" cols="30" rows="10" id="comment" required placeholder="Tell future guests about your stay..."></textarea>
+                        <div class="invalid-feedback">Please write a review comment.</div>
+                    </div>
+                    <button class="review-submit">Submit review</button>
+                </form>
+            </div>
+            <hr>
+            <h3>All Reviews</h3>
+            <div class="review-list">
+                <% for (let review of listing.reviews) { %>
+                    <article class="card review-item">
+                        <div class="card-body">
+                            <div class="review-item-header">
+                                <span class="review-item-label">Guest review</span>
+                                <span class="review-rating"><%= review.rating %><span>/5</span></span>
+                            </div>
+                            <p class="review-comment"><%= review.comment %></p>
+                            <form class="review-delete-form" method="post" action="/listings/<%= listing._id %>/reviews/<%= review._id %>?_method=DELETE">
+                                <button type="submit" class="review-delete-button">Delete</button>
+                            </form>
+                        </div>
+                    </article>
+                <% } %>
+            </div>
+        </section>
     </main>
 </body>
-
