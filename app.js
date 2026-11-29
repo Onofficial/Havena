@@ -2,7 +2,6 @@ require("dotenv").config();
 const express = require("express");
 const app = express();
 const mongoose = require("mongoose");
-const Listing = require("./Models/listing");
 const Review = require("./Models/review.js");
 const path = require("path");
 const methodOverride = require("method-override");
@@ -13,7 +12,7 @@ const wrapAsync = require("./utils/wrapAsync");
 const ExpressError = require("./utils/ExpressError");
 
 //joi for validation;
-const { listingSchema, reviewSchema } = require("./schema.js");
+const { reviewSchema } = require("./schema.js");
 
 
 app.set("view engine", "ejs");
@@ -23,6 +22,10 @@ app.use(express.urlencoded({extended : true}));
 app.use(express.json());
 app.use(methodOverride("_method"));
 app.engine('ejs', ejsMate);
+
+// Listing routes
+const listingsRouter = require("./routes/listings.js");
+app.use("/listings", listingsRouter);
 
 
 main()
@@ -37,20 +40,7 @@ async function main() {
 
 }
 
-//joi function 
 
-const validateListing = (req, res, next) => {
-    let result = listingSchema.validate(req.body);
-    console.log(result);
-
-    if (result.error) {
-        let errMsg = result.error.details.map((el) => el.message).join(",");
-        throw new ExpressError(400, errMsg);
-    } else {
-        req.validatedData = result.value;
-        next();
-    }
-};
 
 const validateReview = (req, res, next) => {
     const result = reviewSchema.validate(req.body);
@@ -69,85 +59,6 @@ app.get("/", (req,res) => {
     res.send("Hi, i am root")
 })
 
-//index route 
-
-app.get("/listings",  wrapAsync(async (req,res) => {
-    let allListings = await Listing.find({});
-    res.render("listings/index.ejs", { allListings });
-} ));
-
-app.get("/listings/new", (req,res)=> {
-    res.render("listings/new.ejs");
-});
-
-// create route
-// app.post("/listings", wrapAsync(async (req, res) => {
-//     let result =  listingSchema.validate(req.body);
-//     console.log(result);
-//     if (result.error) {
-//         throw new ExpressError(400, result.error)
-//     }
-//     const newListing = new Listing(req.body.listing);
-//     await newListing.save();
-//     res.redirect(`/listings/${newListing._id}`);
-// }));
-
-
-app.post("/listings", validateListing, wrapAsync(async (req, res) => {
-
-    const newListing = new Listing(req.validatedData.listing);
-
-    await newListing.save();
-
-    console.log("4. Listing saved");
-
-    res.status(201).json({
-        message: "Listing created successfully",
-        listing: newListing
-    });
-}));
-
-
-
-//show route 
-
-app.get("/listings/:id", wrapAsync(async(req,res) => {
-    let {id} = req.params;
-    const listing = await Listing.findById(id).populate("reviews");
-    console.log("Listing found:", listing);
-    res.render("listings/show.ejs", { listing });
-} ));
-
-//edit route
-
-app.get("/listings/:id/edit", wrapAsync( async(req,res) => {
-    let {id} = req.params;
-    const listing = await Listing.findById(id);
-    res.render("listings/edit.ejs", {listing});
-})); 
-
-
-app.post("/test", (req, res) => {
-    console.log("TEST ROUTE HIT");
-    res.send("Route is working!");
-});
-
-//update route
-
-app.put("/listings/:id",validateListing, wrapAsync ( async (req,res) => {
-    let {id} = req.params;
-    await Listing.findByIdAndUpdate(id, {...req.body.listing});
-    res.redirect("/listings")
-}))
-
-//delete route 
-
-app.delete("/listings/:id", wrapAsync(async (req,res) => {
-    let {id} = req.params;
-    await Listing.findByIdAndDelete(id);
-
-    res.redirect("/listings");
-}))
 
 //review route
 //post request
