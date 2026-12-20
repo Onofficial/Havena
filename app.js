@@ -6,6 +6,9 @@ const path = require("path");
 const methodOverride = require("method-override");
 const ejsMate = require("ejs-mate");
 
+const session = require("express-session");
+const flash = require("connect-flash");
+
 //custom middlewares
 const ExpressError = require("./utils/ExpressError");
 
@@ -17,6 +20,27 @@ app.use(express.urlencoded({extended : true}));
 app.use(express.json());
 app.use(methodOverride("_method"));
 app.engine('ejs', ejsMate);
+
+const sessionOptions = {
+    secret : process.env.SESSION_SECRET || "dev-secret-change-me",
+    resave : false,
+    saveUninitialized : true,
+    cookie : {
+        expires : new Date(Date.now() + 7*24*60*60*1000),
+        maxAge : 7*24*60*60*1000,
+        httpOnly : true,
+    },
+
+};
+
+app.use(session(sessionOptions));
+app.use(flash());
+
+app.use((req, res, next) => {
+    res.locals.success = req.flash("success");
+    res.locals.error = req.flash("error");
+    next();
+});
 
 // Listing routes
 const listingsRouter = require("./routes/listings.js");

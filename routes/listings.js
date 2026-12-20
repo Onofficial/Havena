@@ -52,6 +52,7 @@ router.post("/", validateListing, wrapAsync(async (req, res) => {
     const newListing = new Listing(req.validatedData.listing);
 
     await newListing.save();
+    req.flash("success", "New listing created successfully.");
 
     res.redirect(`/listings/${newListing._id}`);
 }));
@@ -63,7 +64,12 @@ router.post("/", validateListing, wrapAsync(async (req, res) => {
 router.get("/:id", wrapAsync(async(req,res) => {
     let {id} = req.params;
     const listing = await Listing.findById(id).populate("reviews");
-    console.log("Listing found:", listing);
+
+    if (!listing) {
+        req.flash("error", "The listing you are looking for has already been deleted.");
+        return res.redirect("/listings");
+    }
+
     res.render("listings/show.ejs", { listing });
 } ));
 
@@ -72,6 +78,12 @@ router.get("/:id", wrapAsync(async(req,res) => {
 router.get("/:id/edit", wrapAsync( async(req,res) => {
     let {id} = req.params;
     const listing = await Listing.findById(id);
+
+    if (!listing) {
+        req.flash("error", "The listing you are trying to edit no longer exists.");
+        return res.redirect("/listings");
+    }
+
     res.render("listings/edit.ejs", {listing});
 })); 
 
@@ -85,7 +97,14 @@ router.get("/:id/edit", wrapAsync( async(req,res) => {
 
 router.put("/:id",validateListing, wrapAsync ( async (req,res) => {
     let {id} = req.params;
-    await Listing.findByIdAndUpdate(id, {...req.body.listing});
+    const listing = await Listing.findByIdAndUpdate(id, {...req.body.listing});
+
+    if (!listing) {
+        req.flash("error", "The listing you are trying to update no longer exists.");
+        return res.redirect("/listings");
+    }
+
+    req.flash("success", "Listing updated successfully.");
     res.redirect("/listings")
 }))
 
@@ -93,8 +112,14 @@ router.put("/:id",validateListing, wrapAsync ( async (req,res) => {
 
 router.delete("/:id", wrapAsync(async (req,res) => {
     let {id} = req.params;
-    await Listing.findByIdAndDelete(id);
+    const listing = await Listing.findByIdAndDelete(id);
 
+    if (!listing) {
+        req.flash("error", "The listing you are trying to delete no longer exists.");
+        return res.redirect("/listings");
+    }
+
+    req.flash("success", "Listing deleted successfully.");
     res.redirect("/listings");
 }));
 
